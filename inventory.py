@@ -1,18 +1,33 @@
 import json
+import math
 import os
 
-FILE = "inventory.json"
+# Next to this program, so the same data is used from any folder
+FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "inventory.json")
 LOW_STOCK_LIMIT = 5
 items = []
 
 def load_items():
-    if os.path.exists(FILE):
-        with open(FILE, "r") as f:
+    if not os.path.exists(FILE):
+        return
+    try:
+        with open(FILE, "r", encoding="utf-8") as f:
             items.extend(json.load(f))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        # Stop here: carrying on would overwrite the items with an empty list
+        raise SystemExit("inventory.json is damaged. Repair it or move it away, then start again.")
 
 def save_items():
-    with open(FILE, "w") as f:
+    with open(FILE, "w", encoding="utf-8") as f:
         json.dump(items, f, indent=4)
+
+def ask(message):
+    """Asks until something is typed, and removes extra spaces."""
+    while True:
+        value = input(message).strip()
+        if value:
+            return value
+        print("This cannot be empty")
 
 def find_item(item_id):
     for item in items:
@@ -24,7 +39,9 @@ def get_number(message, number_type=int):
     while True:
         try:
             value = number_type(input(message))
-            if value < 0:
+            if not math.isfinite(value):
+                print("Please enter a valid number")
+            elif value < 0:
                 print("Value cannot be negative")
             else:
                 return value
@@ -32,11 +49,11 @@ def get_number(message, number_type=int):
             print("Please enter a valid number")
 
 def add_item():
-    item_id = input("Enter item ID: ")
+    item_id = ask("Enter item ID: ")
     if find_item(item_id):
         print("This ID already exists!")
         return
-    name = input("Enter item name: ")
+    name = ask("Enter item name: ")
     quantity = get_number("Enter quantity: ")
     price = get_number("Enter price per unit: ", float)
     items.append({"id": item_id, "name": name,
@@ -55,7 +72,7 @@ def view_items():
               item["price"], "|", round(value, 2))
 
 def search_item():
-    keyword = input("Enter item name to search: ").lower()
+    keyword = ask("Enter item name to search: ").lower()
     found = False
     for item in items:
         if keyword in item["name"].lower():
@@ -66,7 +83,7 @@ def search_item():
         print("No item found.")
 
 def add_stock():
-    item = find_item(input("Enter item ID: "))
+    item = find_item(ask("Enter item ID: "))
     if item is None:
         print("Item not found.")
         return
@@ -76,7 +93,7 @@ def add_stock():
     print("Stock updated! New quantity:", item["quantity"])
 
 def sell_item():
-    item = find_item(input("Enter item ID: "))
+    item = find_item(ask("Enter item ID: "))
     if item is None:
         print("Item not found.")
         return
@@ -104,7 +121,7 @@ def total_value():
     print("Total inventory value: Rs.", round(total, 2))
 
 def delete_item():
-    item = find_item(input("Enter item ID to delete: "))
+    item = find_item(ask("Enter item ID to delete: "))
     if item is None:
         print("Item not found.")
     else:
@@ -112,40 +129,48 @@ def delete_item():
         save_items()
         print("Item deleted!")
 
-load_items()
+def main():
+    load_items()
 
-while True:
-    print("\n--- Inventory Menu ---")
-    print("1. Add Item")
-    print("2. View Items")
-    print("3. Search Item")
-    print("4. Add Stock")
-    print("5. Sell Item")
-    print("6. Low Stock Report")
-    print("7. Total Inventory Value")
-    print("8. Delete Item")
-    print("9. Exit")
+    while True:
+        print("\n--- Inventory Menu ---")
+        print("1. Add Item")
+        print("2. View Items")
+        print("3. Search Item")
+        print("4. Add Stock")
+        print("5. Sell Item")
+        print("6. Low Stock Report")
+        print("7. Total Inventory Value")
+        print("8. Delete Item")
+        print("9. Exit")
 
-    choice = input("Enter your choice: ")
+        choice = input("Enter your choice: ")
 
-    if choice == "1":
-        add_item()
-    elif choice == "2":
-        view_items()
-    elif choice == "3":
-        search_item()
-    elif choice == "4":
-        add_stock()
-    elif choice == "5":
-        sell_item()
-    elif choice == "6":
-        low_stock_report()
-    elif choice == "7":
-        total_value()
-    elif choice == "8":
-        delete_item()
-    elif choice == "9":
-        print("Goodbye!")
-        break
-    else:
-        print("Invalid choice")
+        if choice == "1":
+            add_item()
+        elif choice == "2":
+            view_items()
+        elif choice == "3":
+            search_item()
+        elif choice == "4":
+            add_stock()
+        elif choice == "5":
+            sell_item()
+        elif choice == "6":
+            low_stock_report()
+        elif choice == "7":
+            total_value()
+        elif choice == "8":
+            delete_item()
+        elif choice == "9":
+            print("Goodbye!")
+            break
+        else:
+            print("Invalid choice")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (EOFError, KeyboardInterrupt):
+        print("\nGoodbye!")

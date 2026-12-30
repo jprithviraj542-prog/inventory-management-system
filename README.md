@@ -21,6 +21,11 @@ A console-based Python application to manage shop inventory, stock and sales. Da
 python inventory.py
 ```
 
+## Tests
+```
+python -m unittest
+```
+
 ## Concepts Used
 Functions, list comprehension, `sum()` with generator, exception handling, file handling.
 
